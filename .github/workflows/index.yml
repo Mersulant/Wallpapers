@@ -1,7 +1,7 @@
 name: Index wallpapers
 on:
   push:
-    paths: ['full/**']
+    paths: ['Wallpapers/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,11 +19,11 @@ jobs:
           base = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/"
           pathlib.Path("thumbs").mkdir(exist_ok=True)
           items = []
-          for f in sorted(pathlib.Path("full").glob("*.jpg")):
+          for f in sorted(pathlib.Path("Wallpapers").glob("*.jpg")):
               im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
               im.thumbnail((540, 1200))
               im.save(f"thumbs/{f.name}", quality=82)
-              items.append({"id": f.name, "full": base + "full/" + quote(f.name), "thumb": base + "thumbs/" + quote(f.name)})
+              items.append({"id": f.name, "full": base + "Wallpapers/" + quote(f.name), "thumb": base + "thumbs/" + quote(f.name)})
           pathlib.Path("wallpapers.json").write_text(json.dumps(items, indent=2))
           EOF
       - run: |
