@@ -1,0 +1,34 @@
+name: Index wallpapers
+on:
+  push:
+    paths: ['full/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install pillow
+      - run: |
+          python - <<'EOF'
+          import json, os, pathlib
+          from urllib.parse import quote
+          from PIL import Image, ImageOps
+          base = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/"
+          pathlib.Path("thumbs").mkdir(exist_ok=True)
+          items = []
+          for f in sorted(pathlib.Path("full").glob("*.jpg")):
+              im = ImageOps.exif_transpose(Image.open(f)).convert("RGB")
+              im.thumbnail((540, 1200))
+              im.save(f"thumbs/{f.name}", quality=82)
+              items.append({"id": f.name, "full": base + "full/" + quote(f.name), "thumb": base + "thumbs/" + quote(f.name)})
+          pathlib.Path("wallpapers.json").write_text(json.dumps(items, indent=2))
+          EOF
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add thumbs wallpapers.json
+          git diff --cached --quiet || git commit -m "Update wallpaper list"
+          git push
